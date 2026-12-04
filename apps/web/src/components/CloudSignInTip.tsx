@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { VisuallyHidden } from '@open-design/components';
@@ -212,5 +213,5 @@ export function CloudSignInTip({ sharePrompt = false, className, onLoginSuccess,
     </section>
   );
   // The compact source design keeps this entry reachable while the rail is hidden.
-  return compactEntry && !sharePrompt ? createPortal(card, document.body) : card;
+  return LOCAL_ONLY ? null : compactEntry && !sharePrompt ? createPortal(card, document.body) : card;
 }

@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { ReferralEntry } from './ReferralEntry';
 import { openExternalUrl } from "../providers/registry";
 import { CodingPlanUsage } from './CodingPlanUsage';
@@ -2634,7 +2635,7 @@ export function EntryNavRail({
             the account module into. `display: contents` keeps the account
             dock itself a flex child of this group, so its own `order: 99` +
             `margin-top: auto` still push it below the nav items. */}
-        {isHome && !referralCompact ? <ReferralEntry /> : null}
+        {!LOCAL_ONLY && isHome && !referralCompact ? <ReferralEntry /> : null}
         {context ? <div ref={setAccountHost} className="entry-nav-rail__account-host" /> : null}
       </div>
       {/* Signed in, the social links ride the account dock above the identity
@@ -2664,7 +2665,7 @@ export function EntryNavRail({
       {/* Keep signed-out announcement delivery and unread polling mounted.
           Signed-in mounts move into `EntryTopRightCluster`; context-gating
           both sides keeps exactly one panel (and one poller) alive. */}
-      {context ? null : (
+      {LOCAL_ONLY || context ? null : (
         <MessageCenter
           hideTrigger
           open={messageCenterOpen}
@@ -2691,7 +2692,7 @@ export function EntryNavRail({
           portals into `accountHost` at the foot of this rail. Extracted so the
           project route can mount the same cluster without the rail (see
           `EntryTopRightCluster`). */}
-      <EntryTopRightCluster
+      {!LOCAL_ONLY && <EntryTopRightCluster
         amrProfile={priorityAnnouncementAmrProfile}
         page={analyticsPage}
         context={context}
@@ -2710,7 +2711,7 @@ export function EntryNavRail({
         priorityAnnouncementAmrProfile={priorityAnnouncementAmrProfile}
         workspaceQuotaStatus={workspaceQuotaStatus}
         priorityAnnouncementMetricsConsent={priorityAnnouncementMetricsConsent}
-      />
+      />}
     </nav>
     </>
   );

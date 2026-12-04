@@ -502,3 +502,7 @@ User confirmed 2026-10-30: client links to the AMR console, including subscripti
 For user-facing features, check all supported UI languages across the entry, module, dialog, states, actions and errors. Translate missing copy, preserve interpolation placeholders and check wrapping and right-to-left layout. Tests must cover language selection and relevant states; do not treat English fallback as localization.
 
 Before restarting the persistent local acceptance services, preserve their effective profile, API and console origins, account/data directory, namespace and ports. A web restart may restart the daemon: inspect the actual lifecycle behavior, restore the same settings, and verify them afterward.
+
+## 私有本机 Docker 部署
+
+修改、启动或排查本机 Docker Web 服务前，读取 [`deploy/local-deployment.md`](deploy/local-deployment.md)。它记录本地模式、容器内 Codex、目录访问边界与验收命令；标准开发流程仍使用 tools-dev。

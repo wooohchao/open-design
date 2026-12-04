@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { validateCommentSaveTarget } from '../comments/validate-save-target';
 import { previewStorageKey, readPreviewStorage, savePreviewStorageMessage } from '../runtime/preview-storage';
 import { commentSelectorsMatch, commentUsesIdentity, ownerCommentNeedsLocation, resolveOwnerCommentAnchor } from '../comments/owner-anchor';
@@ -6994,7 +6995,7 @@ function ReactComponentViewer({
                     still share one popover shell so switching keeps the menu
                     anchored in place. Export leads — it is the far more used
                     of the two (see the chrome header copy). */}
-                {(['export', 'share'] as const).map((tab) => (
+                {(['export', 'share'] as const).filter(tab => !LOCAL_ONLY || tab === 'export').map((tab) => (
                   <button
                     key={tab}
                     type="button"
@@ -15776,7 +15777,7 @@ function HtmlViewer({
   // guards the actual export/publish handlers.
   // Preview memory policy does not determine publication eligibility. The share
   // plan and POST validate the original file, never the routing-only preview.
-  const rawCanShare = isShareableArtifact;
+  const rawCanShare = !LOCAL_ONLY && isShareableArtifact;
   const shareGuideAppUserId = useShareGuideAppUserId();
   const projectShareHistoryState = useProjectShareHistoryState(projectId, workspaceContext, JSON.stringify([file.name, publishedFileSlug, publishedFileUrl]));
   const projectShareHistory = projectShareHistoryState.history;
@@ -15792,7 +15793,7 @@ function HtmlViewer({
   const rawCanDownload = source !== null && (isShareableArtifact || isMarkdownArtifact);
   const canShare = rawCanShare && !viewerOnly;
   const canDownload = rawCanDownload && !viewerOnly;
-  const canExportHtml = canShare && source !== null;
+  const canExportHtml = canDownload && isShareableArtifact;
   // PPTX export is slide-based, so show it only for explicit decks plus
   // structured deck runtimes. Do not key this off plain `.slide`: ordinary
   // parallax/long pages may use that class but must remain page-mode exports.
@@ -17791,6 +17792,7 @@ function HtmlViewer({
                     }
                     aria-haspopup="menu"
                     aria-expanded={deployMenuOpen && unifiedActionTab === 'export'}
+                    data-artifact-anchor={LOCAL_ONLY ? toolbarMenuAnchorId : undefined}
                     aria-label={t('fileViewer.unifiedExportTab')}
                     disabled={viewerOnly}
                     title={viewerOnly ? viewerOnlyDisabledTitle : undefined}
@@ -17800,7 +17802,7 @@ function HtmlViewer({
                     <span>{t('fileViewer.unifiedExportTab')}</span>
                   </button>
                 ) : null}
-                  <button
+                  {!LOCAL_ONLY && <button
                     type="button"
                     className={`chrome-action chrome-action-secondary chrome-action-with-label chrome-action-text-only chrome-action-unified ${shareEntryStyles.toolbar}`}
                     aria-haspopup="menu"
@@ -17814,7 +17816,7 @@ function HtmlViewer({
                     {/* Owner C0: share the artifact card's forward-arrow glyph. */}
                     <RemixIcon name="share-forward-line" size={15} />
                     <span>{shareMenuLabel}</span>
-                  </button>
+                  </button>}
                   {afterExportGuide.noticeId !== null ? (
                     <AfterExportShareGuide
                       key={afterExportGuide.noticeId}

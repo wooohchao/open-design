@@ -278,6 +278,7 @@ export const codexAgentDef = {
     id: 'codex',
     name: 'Codex CLI',
     bin: 'codex',
+    supportsImagePaths: true,
     versionArgs: ['--version'],
     // Codex exposes its installed model catalog through `debug models` on
     // recent CLIs. Older builds fall back to these static hints.
@@ -326,7 +327,7 @@ export const codexAgentDef = {
     // is sufficient for stdin delivery.
     buildArgs: (
       _prompt,
-      _imagePaths,
+      imagePaths,
       extraAllowedDirs = [],
       options = {},
       runtimeContext = {},
@@ -380,6 +381,9 @@ export const codexAgentDef = {
         || process.env.OD_CODEX_DISABLE_PLUGINS === '1'
       ) {
         args.push('--disable', 'plugins');
+      }
+      for (const imagePath of imagePaths) {
+        args.push('--image', imagePath);
       }
       args.push(...codexOpenDesignShellEnvironmentArgs());
       args.push(...codexReasoningSummaryArgs());

@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../../runtime/local-only';
 // Single plugin card rendered inside the plugins-home grid.
 //
 // Each card is a hero preview tile + a small metadata footer. The
@@ -236,7 +237,7 @@ export function PluginCard({
       className={[
         'plugins-home__card',
         `plugins-home__card--${preview.kind}`,
-        onShareAction ? 'plugins-home__card--shareable' : '',
+        !LOCAL_ONLY && onShareAction ? 'plugins-home__card--shareable' : '',
         isActive ? 'is-active' : '',
         isFeatured ? 'is-featured' : '',
       ]
@@ -369,7 +370,7 @@ export function PluginCard({
               </button>
             ) : null}
           </div>
-          {onShareAction ? (
+          {!LOCAL_ONLY && onShareAction ? (
             <div
               className="plugins-home__share-actions"
               aria-label={t('pluginCard.shareAria', { title })}

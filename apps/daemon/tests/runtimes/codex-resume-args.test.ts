@@ -133,6 +133,17 @@ describe('codex buildArgs session resume', () => {
     expect(includeOnly).not.toContain('OD_API_TOKEN');
   });
 
+  it.each([null, THREAD])('attaches every uploaded image on exec-json turns (resume %s)', (resumeSessionId) => {
+    const args = codexAgentDef.buildArgs('describe these images', [
+      '/uploads/first reference.png',
+      '/uploads/second.png',
+    ], [], {}, { resumeSessionId });
+    const images = args.flatMap((arg, index) => arg === '--image' ? [args[index + 1]] : []);
+    expect(images).toEqual(['/uploads/first reference.png', '/uploads/second.png']);
+    expect(args).not.toContain('describe these images');
+    if (resumeSessionId) expect(args.at(-1)).toBe(THREAD);
+  });
+
   it('declares CLI-managed, capture-style session resume', () => {
     expect(codexAgentDef.resumesSessionViaCli).toBe(true);
     expect(codexAgentDef.capturesSessionIdFromStream).toBe(true);

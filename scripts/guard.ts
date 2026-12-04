@@ -55,6 +55,8 @@ const residualSkippedDirectories = new Set([
   ".cursor",
   ".git",
   ".od",
+  // Private Docker state contains generated files and Codex-vendored skills.
+  ".local",
   ".od-e2e",
   ".opencode",
   // Local agent deepwork/worktree scratch (git-ignored; not product source).

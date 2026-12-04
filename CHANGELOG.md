@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [Added] 本机 Docker Web 部署与纯本地模式：默认 Codex、隐藏云账户和在线发布入口，保留本地项目、模板与导出，并关闭云端遥测；同步部署手册和开发指引。
+- [Fixed] Codex 首聊和续聊丢失图片附件；补齐图片能力声明及 exec-json 图片参数，并按真实媒体类型保留项目上传与继承附件中的图片。
+
 - [Fixed] Owner sharing overlays, retained links, and publication progress now match the final sharing design. Published-link popovers retain comment-sync status text and retry actions without a bordered card; a previously published link stays copyable when workspace access is lost.
 - [Changed] Retired the official Nix flake, Home Manager/NixOS modules, and lockfile-coupled Nix CI maintenance. OpenDesign still discovers agent CLIs installed through Nix profiles on NixOS and nix-darwin hosts.
 

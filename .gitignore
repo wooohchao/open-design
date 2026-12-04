@@ -106,3 +106,6 @@ deploy/agent-bins/
 # Python bytecode from workflow helper self-checks / local compile.
 __pycache__/
 *.py[cod]
+
+# 私有本机 Docker 认证、运行状态与缓存
+.local/

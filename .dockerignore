@@ -18,3 +18,12 @@ deploy/**/*.tgz
 deploy/**/*.zip
 docs
 story
+
+# Local deployment credentials, data, caches and validation output
+.local
+.tmp
+**/.next
+**/out
+**/node_modules
+**/dist
+**/*.tsbuildinfo

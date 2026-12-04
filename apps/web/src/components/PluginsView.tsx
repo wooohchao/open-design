@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { readCachedVisiblePlugins } from '../state/projects';
 import { usePageNavigationReady } from '../observability/navigation-timing';
 import {
@@ -566,7 +567,7 @@ export function PluginsView({
       </div>
 
       <nav className="plugins-view__tabs" role="tablist" aria-label={t('pluginsView.areasAria')}>
-        {PLUGINS_TABS.map((tab) => {
+        {PLUGINS_TABS.filter(tab => !LOCAL_ONLY || tab.id !== 'team').map((tab) => {
           const active = tab.id === activeTab;
           return (
             <button

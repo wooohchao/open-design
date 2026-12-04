@@ -188,6 +188,7 @@ export function readPosthogConfig(
   env: NodeJS.ProcessEnv = process.env,
   packagedRuntime?: boolean,
 ): PosthogConfig | null {
+  if (env.OD_LOCAL_ONLY === '1') return null;
   const key = env.POSTHOG_KEY?.trim();
   if (!key) return null;
   const host = (env.POSTHOG_HOST?.trim() || DEFAULT_HOST).replace(/\/+$/, '');

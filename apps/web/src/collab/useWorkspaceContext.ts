@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { clearWorkspaceRemoval, currentWorkspaceRemoval, recordWorkspaceRemoval } from './workspace-removal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -252,6 +253,7 @@ export function currentWorkspaceContextRequestToken(): string {
 }
 
 async function fetchWorkspaceDirectory(): Promise<WorkspaceDirectoryResponse> {
+  if (LOCAL_ONLY) return { items: [], activeWorkspaceId: null };
   const response = await fetch('/api/workspace/directory', { cache: 'no-store' });
   if (!response.ok) {
     const error = new Error(`workspace-directory ${response.status}`) as Error & {
@@ -655,7 +657,7 @@ export function lastResolvedTeamProjects(
 
 export function useWorkspaceContext(): WorkspaceContextState {
   const [state, setState] = useState<WorkspaceContextState>(() => ({
-    context: cachedWorkspaceContext,
+    context: LOCAL_ONLY ? null : cachedWorkspaceContext,
     resourceReadIdentity:
       cachedWorkspaceContext && !workspaceContextIdentityChangePending
         ? {
@@ -663,7 +665,7 @@ export function useWorkspaceContext(): WorkspaceContextState {
             generation: cachedWorkspaceContextGeneration,
           }
         : null,
-    loading: cachedWorkspaceContext === null,
+    loading: !LOCAL_ONLY && cachedWorkspaceContext === null,
     identityChangePending: workspaceContextIdentityChangePending,
   }));
   const mountedRef = useRef(true);
@@ -717,7 +719,7 @@ export function useWorkspaceContext(): WorkspaceContextState {
       exactScopeOnly?: boolean;
     } = {},
   ) => {
-    if (currentWorkspaceRemoval()) return;
+    if (LOCAL_ONLY || currentWorkspaceRemoval()) return;
     const requestEpoch = ++requestEpochRef.current;
     const requestGeneration = workspaceContextRequestToken;
     if (options.markLoading && mountedRef.current) {
@@ -942,6 +944,7 @@ export function useWorkspaceContext(): WorkspaceContextState {
   );
 
   useEffect(() => {
+    if (LOCAL_ONLY) return;
     // Poll-as-floor: slow the poll while the SSE is delivering, run it at full
     // cadence when the stream is unavailable so there is no regression.
     const intervalMs = sseConnected ? WORKSPACE_CONTEXT_SSE_FLOOR_MS : WORKSPACE_CONTEXT_POLL_MS;
@@ -958,6 +961,7 @@ export function useWorkspaceContext(): WorkspaceContextState {
   }, [loadContext, sseConnected]);
 
   useEffect(() => {
+    if (LOCAL_ONLY) return;
     const refresh = () => {
       void loadContext(sseConnected ? { exactScopeOnly: true } : undefined);
     };

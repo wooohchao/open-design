@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
 import { attachCodexAppServerSession } from '../src/agent-protocol/codex-app-server/session.js';
+import { codexAgentDef, withCodexTransport } from '../src/runtimes/defs/codex.js';
 
 type Frame = Record<string, any>;
 
@@ -545,6 +546,19 @@ describe('codex app-server session', () => {
   });
 
   describe('image inputs', () => {
+    it.each([null, 'existing-thread'])('retains uploaded images through the runtime capability gate (resume %s)', (resumeSessionId) => {
+      const def = withCodexTransport(codexAgentDef, 'app-server');
+      const { child } = harness({
+        resumeSessionId,
+        imagePaths: def.supportsImagePaths ? ['/uploads/reference image.png'] : [],
+      });
+      completeHandshake(child, resumeSessionId ?? 'new-thread');
+      expect(child.sent('turn/start')?.params?.input).toEqual([
+        { type: 'text', text: 'hello codex', text_elements: [] },
+        { type: 'localImage', path: '/uploads/reference image.png' },
+      ]);
+    });
+
     it('attaches staged local images alongside the prompt text', () => {
       const { child } = harness({ imagePaths: ['/tmp/a.png'] });
       completeHandshake(child);

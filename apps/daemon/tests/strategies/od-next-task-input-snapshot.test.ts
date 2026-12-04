@@ -6,6 +6,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -336,6 +337,32 @@ describe('OD Next task-scoped input snapshots', () => {
     expect(loaded.requestInputText).not.toContain(f.root);
     expect(loaded.taskConfigText).toContain('"taskType":"prototype"');
     expect(loaded.taskConfigText).toContain('"locale":"zh-CN"');
+  });
+
+  it.each([false, true])('delivers project-uploaded images as native Run inputs (inherited %s)', (inherited) => {
+    const f = fixture();
+    writeFileSync(path.join(f.projectRoot, 'reference.png'), PNG);
+    writeFileSync(path.join(f.projectRoot, 'notes.png'), 'plain text');
+    const uploaded = createOdNextTaskInputSnapshot({
+      ...f,
+      taskExecutionId: 'project-upload',
+      projectAttachments: ['reference.png', 'notes.png'],
+    });
+    const descriptor = inherited
+      ? createOdNextTaskInputSnapshot({ ...f, taskExecutionId: 'follow-up', inheritedSnapshot: uploaded })
+      : uploaded;
+    const loaded = loadOdNextTaskInputSnapshot(descriptor, f.snapshotsRoot);
+    expect(loaded.files.map((file) => file.kind)).toEqual(['file', 'file']);
+    expect(loaded.imagePaths).toEqual([path.join(realpathSync(descriptor.snapshotDir), 'attachments/attachment-001.png')]);
+
+    const projected = createOdNextRunInputProjection({
+      descriptor,
+      snapshotsRoot: f.snapshotsRoot,
+      projectionsRoot: path.join(f.root, 'run-inputs'),
+      runId: 'image-run',
+    });
+    expect(projected.imagePaths).toEqual([path.join(projected.projectionDir, 'attachments/attachment-001.png')]);
+    expect(readFileSync(projected.imagePaths[0]!)).toEqual(PNG);
   });
 
   it('derives type from frozen bytes rather than a deceptive extension', () => {

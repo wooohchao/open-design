@@ -307,6 +307,8 @@ In a filesystem-backed local CLI run, the agent composes the selected functional
 
 ### 🐳 Run with Docker
 
+本机自用、免 OpenDesign 云登录的 Docker Web 部署见 [本机部署步骤](deploy/local-deployment.md)。
+
 ```bash
 git clone https://github.com/nexu-io/open-design.git
 cd open-design/deploy

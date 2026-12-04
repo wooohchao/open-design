@@ -1,0 +1,62 @@
+FROM node:24-bookworm-slim AS base
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates tini git bash curl python3 chromium ffmpeg poppler-utils \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+ENV PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
+FROM base AS dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends make g++ \
+    && rm -rf /var/lib/apt/lists/* \
+    && corepack enable && corepack prepare pnpm@10.33.2 --activate
+ENV CI=true ELECTRON_SKIP_BINARY_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY scripts/postinstall.mjs ./scripts/
+COPY packages ./packages
+COPY tools ./tools
+COPY apps/daemon/package.json ./apps/daemon/package.json
+COPY apps/web/package.json ./apps/web/package.json
+COPY e2e/package.json ./e2e/package.json
+RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile --store-dir /pnpm/store
+
+FROM dependencies AS build
+COPY apps ./apps
+COPY plugins/_official ./plugins/_official
+ENV NEXT_PUBLIC_OD_LOCAL_ONLY=1 NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS=--max-old-space-size=4096
+RUN npm_config_nodedir=/usr/local npm --prefix node_modules/.pnpm/node-pty@1.1.0/node_modules/node-pty run install \
+    && npm --prefix node_modules/.pnpm/node-pty@1.1.0/node_modules/node-pty run postinstall \
+    && pnpm --filter @open-design/daemon build \
+    && pnpm --filter @open-design/web build
+
+FROM base AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends nginx \
+    && rm -rf /var/lib/apt/lists/*
+ARG CODEX_VERSION=0.172.0
+RUN npm install --global @openai/codex@${CODEX_VERSION} \
+    && npm cache clean --force
+# Retain the frozen workspace layout; avoid a second dependency resolution in pnpm deploy.
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/packages ./packages
+COPY --from=build /app/apps/daemon ./apps/daemon
+COPY package.json pnpm-workspace.yaml ./
+RUN node -e 'require("./apps/daemon/node_modules/node-pty"); const DB=require("./apps/daemon/node_modules/better-sqlite3"); new DB(":memory:").close()'
+COPY --from=build /app/apps/web/out ./apps/web/out
+COPY skills ./skills
+COPY design-templates ./design-templates
+COPY design-systems ./design-systems
+COPY craft ./craft
+COPY prompt-templates ./prompt-templates
+COPY plugins/_official ./plugins/_official
+COPY data ./data
+COPY assets ./assets
+COPY deploy/nginx.local.conf deploy/start-local.ts ./deploy/
+ENV NODE_ENV=production OD_BIND_HOST=127.0.0.1 OD_PORT=7457 \
+    OD_LOCAL_ONLY=1 OD_DATA_DIR=/app/.od \
+    HOME=/app/.local/home CODEX_HOME=/app/.local/codex \
+    OD_CODEX_SANDBOX=danger-full-access \
+    OD_CODEX_TRANSPORT=app-server OD_CODEX_DISABLE_PLUGINS=1 \
+    NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS=--max-old-space-size=2048
+EXPOSE 7456
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["node", "deploy/start-local.ts"]

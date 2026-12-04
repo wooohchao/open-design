@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 /**
  * Single source of truth for the media-generation model registry.
  *
@@ -83,7 +84,7 @@ export interface MediaProvider {
  * cards that will silently fall back to a stub if the user hasn't
  * configured a key.
  */
-export const MEDIA_PROVIDERS: MediaProvider[] = [
+const ALL_MEDIA_PROVIDERS: MediaProvider[] = [
   {
     id: 'openai',
     label: 'OpenAI',
@@ -303,6 +304,8 @@ export const MEDIA_PROVIDERS: MediaProvider[] = [
   },
 ];
 
+export const MEDIA_PROVIDERS = ALL_MEDIA_PROVIDERS.filter(provider => !LOCAL_ONLY || provider.id !== 'vela');
+
 export interface MediaModel {
   /** Stable ID used in metadata.imageModel / videoModel / audioModel. */
   id: string;
@@ -325,7 +328,7 @@ export interface MediaModel {
  * Image generation models. Mirrors the breadth of
  * `packages/model-bank/src/aiModels/openai.ts` and friends in lobehub.
  */
-export const IMAGE_MODELS: MediaModel[] = [
+const ALL_IMAGE_MODELS: MediaModel[] = [
   { id: 'vela/gpt-image-2', label: 'gpt-image-2 (Cloud)', hint: 'OpenDesign Cloud · managed image generation and editing', provider: 'vela', caps: ['t2i', 'i2i'], default: true },
   { id: 'vela/nano-banana-2', label: 'nano-banana-2 (Cloud)', hint: 'OpenDesign Cloud · managed image generation and editing', provider: 'vela', caps: ['t2i', 'i2i'] },
   { id: 'vela/nano-banana-2-lite', label: 'nano-banana-2-lite (Cloud)', hint: 'OpenDesign Cloud · fast managed image generation and editing', provider: 'vela', caps: ['t2i', 'i2i'] },
@@ -536,11 +539,13 @@ export const IMAGE_MODELS: MediaModel[] = [
   { id: 'midjourney-v7', label: 'midjourney-v7', hint: 'Midjourney · via proxy', provider: 'midjourney', caps: ['t2i'] },
 ];
 
+export const IMAGE_MODELS = ALL_IMAGE_MODELS.filter(model => !LOCAL_ONLY || model.provider !== 'vela');
+
 /**
  * Video generation models. Mirrors lobehub's volcengine.ts (Seedance,
  * Seedance Lite), kling.ts and friends.
  */
-export const VIDEO_MODELS: MediaModel[] = [
+const ALL_VIDEO_MODELS: MediaModel[] = [
   { id: 'vela/doubao-seedance-2-0-260128', label: 'seedance-2.0 (Cloud)', hint: 'OpenDesign Cloud · managed text/image-to-video · 720p default', provider: 'vela', caps: ['t2v', 'i2v'] },
   { id: 'vela/doubao-seedance-2-5-260628', label: 'seedance-2.5 (Cloud)', hint: 'OpenDesign Cloud · managed text/image-to-video · 720p default', provider: 'vela', caps: ['t2v', 'i2v'] },
   { id: 'vela/doubao-seedance-2-5-flash-261115', label: 'seedance-2.5-flash (Cloud)', hint: 'OpenDesign Cloud · managed text/image-to-video · 720p default', provider: 'vela', caps: ['t2v', 'i2v'] },
@@ -647,6 +652,8 @@ export const VIDEO_MODELS: MediaModel[] = [
   { id: 'hyperframes-html', label: 'hyperframes-html', hint: 'HyperFrames · local HTML renderer', provider: 'hyperframes', caps: ['t2v'] },
 ];
 
+export const VIDEO_MODELS = ALL_VIDEO_MODELS.filter(model => !LOCAL_ONLY || model.provider !== 'vela');
+
 export const AUDIO_MODELS_BY_KIND: Record<AudioKind, MediaModel[]> = {
   music: [
     { id: 'suno-v5', label: 'suno-v5', hint: 'Suno · default', provider: 'suno', caps: ['music'], default: true },
@@ -715,7 +722,7 @@ export function canonicalMediaModelId(id: string): string {
  */
 export function imageModelIdForPromptTemplate(id: string): string {
   const normalized = id.trim();
-  if (normalized === 'gpt-image-2') return 'vela/gpt-image-2';
+  if (!LOCAL_ONLY && normalized === 'gpt-image-2') return 'vela/gpt-image-2';
   return canonicalMediaModelId(normalized);
 }
 

@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import type { AmrLogoutRequest, AmrLogoutResponse } from "@open-design/contracts";
 import type { RunSubmission, UserSubmissionReceipt } from "@open-design/contracts";
 /**
@@ -1389,6 +1390,7 @@ export interface VelaLoginStatusRead {
 export function readVelaLoginStatus(
   options: { refresh?: boolean } = {},
 ): Promise<VelaLoginStatusRead> {
+  if (LOCAL_ONLY) return Promise.resolve({ ok: false, httpStatus: 404, body: null });
   const query = options.refresh ? '?refresh=1' : '';
   const url = `/api/integrations/vela/status${query}`;
   const accountGeneration = currentWorkspaceAccountGeneration();
@@ -1405,6 +1407,7 @@ export function readVelaLoginStatus(
 }
 
 export async function fetchVelaLoginStatus(options: { refresh?: boolean } = {}): Promise<VelaLoginStatus | null> {
+  if (LOCAL_ONLY) return null;
   try {
     const read = await readVelaLoginStatus(options);
     if (!read.ok) return null;
@@ -1422,6 +1425,7 @@ export async function fetchVelaLoginStatus(options: { refresh?: boolean } = {}):
 }
 
 export async function fetchAmrWalletSnapshot(options: { refresh?: boolean } = {}): Promise<AmrWalletSnapshot | null> {
+  if (LOCAL_ONLY) return null;
   try {
     const query = options.refresh ? '?refresh=1' : '';
     const resp = await fetch(`/api/integrations/vela/wallet${query}`, { cache: 'no-store' });
@@ -1436,6 +1440,7 @@ export async function fetchAmrModels(
   context?: WorkspaceCollabContext | null,
   options?: { refresh?: boolean },
 ): Promise<AmrModelsResponse | null> {
+  if (LOCAL_ONLY) return null;
   try {
     const resp = await fetch(options?.refresh ? '/api/amr/models?refresh=1' : '/api/amr/models', {
       cache: 'no-store',
@@ -1465,6 +1470,7 @@ export async function startVelaLogin(
   odDeviceId?: string | null,
   authAttemptId?: string,
 ): Promise<StartVelaLoginResult> {
+  if (LOCAL_ONLY) return { ok: false, status: 404, error: 'local_only' };
   try {
     const loginAttribution =
       attribution && odDeviceId ? { ...attribution, odDeviceId } : attribution;

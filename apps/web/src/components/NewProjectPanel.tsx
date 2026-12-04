@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Dialog, DialogDescription, DialogFooter, DialogTitle } from '@open-design/components';
@@ -584,7 +585,7 @@ export function NewProjectPanel({
     const m = normalizedModel;
     // Accept catalogued ids plus any live AIHubMix / Vela catalogue id,
     // which render dynamically and won't appear in the static IMAGE_MODELS.
-    if (m && (IMAGE_MODELS.some((x) => x.id === m) || m.startsWith('aihubmix-') || m.startsWith('vela/'))) handleImageModel(m);
+    if (m && (IMAGE_MODELS.some((x) => x.id === m) || m.startsWith('aihubmix-') || (!LOCAL_ONLY && m.startsWith('vela/')))) handleImageModel(m);
     const a = pick?.summary.aspect;
     if (a && (MEDIA_ASPECTS as readonly string[]).includes(a)) {
       const targetModel = m ?? imageModel;
@@ -617,7 +618,7 @@ export function NewProjectPanel({
   function handleVideoPromptTemplate(pick: PromptTemplatePick | null) {
     setVideoPromptTemplate(pick);
     const m = pick?.summary.model;
-    if (m && (VIDEO_MODELS.some((x) => x.id === m) || m.startsWith('vela/'))) {
+    if (m && (VIDEO_MODELS.some((x) => x.id === m) || (!LOCAL_ONLY && m.startsWith('vela/')))) {
       setVideoModel(m);
       setVideoModelTouched(true);
     }

@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from './runtime/local-only';
 import { ReferralEntryProvider } from './components/ReferralEntry';
 import { WorkspaceRemovalBoundary } from './components/WorkspaceRemovalBoundary';
 import { homeAutoSendIdentity, type HomeRequestConcurrencyRejection } from './runtime/home-auto-send-identity';
@@ -378,7 +379,7 @@ export function shouldRouteToFirstRunOnboarding(
   config: AppConfig,
   pathname: string,
 ): boolean {
-  if (config.onboardingCompleted === true) return false;
+  if (LOCAL_ONLY || config.onboardingCompleted === true) return false;
   if (
     pathname.startsWith('/projects/')
     || pathname.startsWith('/collab-demo')
@@ -2271,7 +2272,7 @@ function AppInner() {
   // is running. Settings is irrelevant to visibility; the banner sits above
   // the modal-backdrop layer in index.css so opening Settings does not hide
   // it.
-  const showPrivacyConsent =
+  const showPrivacyConsent = !LOCAL_ONLY &&
     daemonConfigLoaded &&
     config.privacyDecisionAt == null &&
     config.onboardingCompleted === true &&
@@ -2290,7 +2291,7 @@ function AppInner() {
   }, [activeProjectId, activeFileName]);
 
   useEffect(() => {
-    if (!daemonLive || (amrCatalogScopeRef.current.scoped && !amrModelContext)) return;
+    if (LOCAL_ONLY || !daemonLive || (amrCatalogScopeRef.current.scoped && !amrModelContext)) return;
     const issuedIdentity = amrCatalogIdentity;
     let cancelled = false;
     let timer: number | null = null;
@@ -2355,6 +2356,7 @@ function AppInner() {
   // AMR_LOGIN_STATUS_EVENT covers logins finishing in surfaces that
   // unmounted before their poll settled.
   useEffect(() => {
+    if (LOCAL_ONLY) return;
     let cancelled = false;
     const sync = async (
       options: { refresh?: boolean } = {},
@@ -2419,7 +2421,7 @@ function AppInner() {
     if (observedPublicShareLink && route.kind === 'project'
       && route.projectId === observedPublicShareLink.projectId
       && route.fileName === observedPublicShareLink.filePath) return;
-    if (!cloudIdentityRejected) return;
+    if (LOCAL_ONLY || !cloudIdentityRejected) return;
     if (route.kind === 'home' && route.view === 'onboarding') return;
     loginReturnRouteRef.current = route;
     navigate({ kind: 'home', view: 'onboarding' }, { replace: true });
@@ -6282,7 +6284,7 @@ function AppInner() {
             though EntryShell — the cluster's usual owner — is unmounted here.
             Home and the other entry views mount theirs through EntryNavRail;
             the routes are mutually exclusive, so exactly one is on screen. */}
-        {route.kind === 'project' ? (
+        {!LOCAL_ONLY && route.kind === 'project' ? (
           <WorkspaceTopRightAccountCluster
             amrProfile={amrProfileForConfig(config)}
             workspaceQuotaStatus={amrLoginStatus}
@@ -6337,7 +6339,7 @@ function AppInner() {
           (`opend.home.*`), so the home view is where they belong: not over a
           project workbench, not over another entry tab, and — since account
           restoration can finish while login is still up — not over onboarding. */}
-      {route.kind === 'home' && route.view === 'home' && (
+      {!LOCAL_ONLY && route.kind === 'home' && route.view === 'home' && (
         <>
           <TestCampaignModal
             authenticated={isAmrSessionAuthenticated(amrLoginStatus)}
@@ -6360,7 +6362,7 @@ function AppInner() {
         onDismiss={() => trackExperienceSurveyDismissed(analytics.track)}
         onSubmit={(answers) => trackExperienceSurveySent(analytics.track, answers)}
       />
-      <AmrArtifactUpgradeGate
+      {!LOCAL_ONLY && <AmrArtifactUpgradeGate
         cloudModelSelected={config.mode === 'daemon' && config.agentId === 'amr'}
         homeVisible={route.kind === 'home' && route.view === 'home'}
         activeProjectId={route.kind === 'project' ? route.projectId : null}
@@ -6376,7 +6378,7 @@ function AppInner() {
         metricsConsent={config.telemetry?.metrics === true}
         workspaceId={amrUpgradeWorkspaceContext?.workspaceId}
         installationId={config.installationId}
-      />
+      />}
       <AnimatePresence>
       {settingsOpen ? (
         renderSettingsSurface('modal')

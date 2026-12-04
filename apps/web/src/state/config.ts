@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import type { AppConfigPrefs } from '@open-design/contracts';
 import { MEDIA_PROVIDERS } from '../media/models';
 import { isOpenAICompatible } from '../providers/openai-compatible';
@@ -87,10 +88,10 @@ export const DEFAULT_CONFIG: AppConfig = {
   apiProtocolConfigs: {},
   configMigrationVersion: CONFIG_MIGRATION_VERSION,
   apiProviderBaseUrl: 'https://api.anthropic.com',
-  agentId: null,
+  agentId: LOCAL_ONLY ? 'codex' : null,
   skillId: null,
   designSystemId: null,
-  onboardingCompleted: false,
+  onboardingCompleted: LOCAL_ONLY,
   theme: FORCED_APP_THEME,
   accentColor: DEFAULT_ACCENT_COLOR,
   mediaProviders: {},
@@ -112,7 +113,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   // existed yet — observed live on the prerelease.10 QA run, which left
   // zero `page_view pn=onboarding` rows on PostHog despite the user
   // completing the flow.
-  telemetry: { metrics: true, content: true },
+  telemetry: { metrics: !LOCAL_ONLY, content: !LOCAL_ONLY },
 };
 
 /** Well-known providers with pre-filled base URLs. */
@@ -678,6 +679,16 @@ function migrateRetiredKnownProviderModel(
   return true;
 }
 
+function localRuntimeConfig(config: AppConfig): AppConfig {
+  if (!LOCAL_ONLY) return config;
+  return {
+    ...config,
+    agentId: !config.agentId || config.agentId === 'amr' ? 'codex' : config.agentId,
+    onboardingCompleted: true,
+    telemetry: { metrics: false, content: false },
+  };
+}
+
 export function loadConfig(): AppConfig {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -815,7 +826,7 @@ export function loadConfig(): AppConfig {
       }
     }
 
-    return merged;
+    return localRuntimeConfig(merged);
   } catch {
     return {
       ...DEFAULT_CONFIG,
@@ -1091,7 +1102,7 @@ export function mergeDaemonConfig(
   daemonConfig: AppConfigPrefs | null,
 ): AppConfig {
   const next = { ...localConfig };
-  if (!daemonConfig) return next;
+  if (!daemonConfig) return localRuntimeConfig(next);
 
   next.onboardingCompleted = ratchetOnboardingCompleted(
     localConfig.onboardingCompleted,
@@ -1179,7 +1190,7 @@ export function mergeDaemonConfig(
   if (daemonConfig.defaultProjectLocationId !== undefined) {
     next.defaultProjectLocationId = daemonConfig.defaultProjectLocationId ?? 'default';
   }
-  return next;
+  return localRuntimeConfig(next);
 }
 
 export function mergeDaemonMediaProviders(

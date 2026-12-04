@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import {
   cancelVelaLogin,
@@ -848,6 +849,7 @@ export function AmrLoginPill({
         ? 'signing-in'
         : 'signed-out';
 
+  if (LOCAL_ONLY) return null;
   return (
     <div
       className={'amr-login-pill' + (className ? ' ' + className : '')}

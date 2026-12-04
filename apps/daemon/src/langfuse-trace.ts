@@ -441,6 +441,7 @@ export interface FeedbackReportContext {
 export function readLangfuseConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): LangfuseConfig | null {
+  if (env.OD_LOCAL_ONLY === '1') return null;
   const publicKey = env.LANGFUSE_PUBLIC_KEY?.trim();
   const secretKey = env.LANGFUSE_SECRET_KEY?.trim();
   if (!publicKey || !secretKey) return null;
@@ -469,6 +470,7 @@ export function readLangfuseConfig(
 export function readTelemetrySinkConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): TelemetrySinkConfig | null {
+  if (env.OD_LOCAL_ONLY === '1') return null;
   const relayUrl = env.OPEN_DESIGN_TELEMETRY_RELAY_URL?.trim();
   if (relayUrl) {
     return {
@@ -516,6 +518,7 @@ export function readRunTelemetrySinkConfig(
   env: NodeJS.ProcessEnv = process.env,
   configuredEnv: Record<string, string> = {},
 ): RunTelemetrySinkConfig | null {
+  if (env.OD_LOCAL_ONLY === '1') return null;
   if (isVelaTelemetryEnabled(env)) {
     const context = readVelaControlApiContext(env, configuredEnv);
     const controlKey = context?.controlKey?.trim() ?? '';

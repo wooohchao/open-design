@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { lockWebModalScroll } from './modal-scroll-lock';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
@@ -452,7 +453,7 @@ export function PreviewModal({
   const exportTitle = exportTitleFor(activeView?.id ?? '');
   const canExportFiles = Boolean(activeHtml);
   const previewShareTitle = shareTarget?.title || exportTitle || title;
-  const previewShareUrl = typeof shareTarget?.url === 'string' ? shareTarget.url : '';
+  const previewShareUrl = !LOCAL_ONLY && typeof shareTarget?.url === 'string' ? shareTarget.url : '';
   const previewShareText = t('preview.shareTextDefault', { title: previewShareTitle });
   const previewShareCopy = previewShareUrl
     ? `${previewShareText}\n${previewShareUrl}`
@@ -538,7 +539,7 @@ export function PreviewModal({
   }
 
   const showTabs = views.length > 1;
-  const showTemplateShareMenu = !isCustomView || Boolean(shareTarget?.url);
+  const showTemplateShareMenu = LOCAL_ONLY ? canExportFiles : !isCustomView || Boolean(shareTarget?.url);
   const canOpenTemplateShareMenu = canExportFiles || Boolean(previewShareUrl);
 
   return (
@@ -673,15 +674,15 @@ export function PreviewModal({
                     }}
                     disabled={!canOpenTemplateShareMenu}
                   >
-                    <Icon name="share" size={14} />
-                    <span>{t('preview.shareMenu')}</span>
+                    <Icon name={LOCAL_ONLY ? "download" : "share"} size={14} />
+                    <span>{t(LOCAL_ONLY ? 'fileViewer.unifiedExportTab' : 'preview.shareMenu')}</span>
                     <Icon name="chevron-down" size={14} />
                   </button>
                   {templateShareOpen ? (
                     <div className="share-menu-popover template-share-popover" role="menu">
                       <div className="template-share-summary">
                         <span className="template-share-summary__eyebrow">
-                          {t('preview.shareTemplateBadge')}
+                          {t(LOCAL_ONLY ? 'preview.shareExportGroup' : 'preview.shareTemplateBadge')}
                         </span>
                         <strong>{previewShareTitle}</strong>
                         {previewShareUrlDisplay ? (

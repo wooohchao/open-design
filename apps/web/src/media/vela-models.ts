@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { useEffect, useState } from 'react';
 import type { MediaModel } from './models';
 
@@ -30,6 +31,7 @@ export async function fetchVelaMediaModels(
   workspaceId?: string | null,
   signal?: AbortSignal,
 ): Promise<VelaMediaModelsResult> {
+  if (LOCAL_ONLY) return { image: [], video: [] };
   const query = workspaceId?.trim()
     ? `?workspaceId=${encodeURIComponent(workspaceId.trim())}`
     : '';
@@ -74,6 +76,7 @@ export function mergeVelaModels(
   base: MediaModel[],
   dynamic: MediaModel[] | null,
 ): MediaModel[] {
+  if (LOCAL_ONLY) return base.filter(model => model.provider !== 'vela');
   if (dynamic === null) return base;
   const withoutSeeds = base.filter((model) => model.provider !== 'vela');
   return [...dynamic, ...withoutSeeds];
@@ -110,7 +113,7 @@ function loadOnce(
 export function useVelaMediaModels(
   options?: UseVelaMediaModelsOptions,
 ): VelaMediaModelsResult | null {
-  const enabled = options?.enabled ?? true;
+  const enabled = !LOCAL_ONLY && (options?.enabled ?? true);
   const workspaceId = options?.workspaceId ?? null;
   const key = cacheKeyFor(options);
   const [catalogue, setCatalogue] = useState<VelaMediaModelsResult | null>(

@@ -1,0 +1,36 @@
+name: open-design-local
+services:
+  open-design:
+    image: open-design-local:dev
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.local-web
+    user: "501:20"
+    restart: unless-stopped
+    network_mode: bridge
+    ports:
+      - "127.0.0.1:7456:7456"
+    environment:
+      OD_ALLOWED_ORIGINS: http://127.0.0.1:7456,http://localhost:7456
+      OD_WEB_PORT: "7456"
+    volumes:
+      - ./nginx.local.conf:/app/deploy/nginx.local.conf:ro
+      - ../.local/data:/app/.od
+      - ../.local/home:/app/.local/home
+      - ../.local/codex:/app/.local/codex
+      - /Users/huangchao/workspace/codes:/Users/huangchao/workspace/codes:ro
+      - /Users/huangchao/workspace/codes/projects/design:/Users/huangchao/workspace/codes/projects/design:rw
+    read_only: true
+    tmpfs:
+      - /tmp:uid=501,gid=20,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 256m
+    mem_limit: 4g
+    pids_limit: 512
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:7456/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 60s

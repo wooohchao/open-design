@@ -730,6 +730,9 @@ function filterAllowedKeys(obj: Record<string, unknown>): AppConfigPrefs {
 // the new default), so opt-out users stay opted out across the
 // 0.7.x → 0.8.0 upgrade.
 function applyTelemetryDefaults(prefs: AppConfigPrefs): AppConfigPrefs {
+  if (process.env.OD_LOCAL_ONLY === '1') {
+    return { ...prefs, telemetry: { metrics: false, content: false, artifactManifest: false } };
+  }
   if (prefs.telemetry === undefined) {
     return {
       ...prefs,
@@ -760,7 +763,7 @@ export async function readMetricsConsent(dataDir: string): Promise<MetricsConsen
       }
       const metrics = (telemetry as Record<string, unknown>).metrics;
       if (typeof metrics !== 'boolean') return { status: 'unavailable', metrics: false };
-      return { status: 'available', metrics };
+      return { status: 'available', metrics: process.env.OD_LOCAL_ONLY !== '1' && metrics };
     }
     return { status: 'available', metrics: applyTelemetryDefaults({}).telemetry?.metrics === true };
   } catch (error) {

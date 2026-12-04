@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import type { Dispatch, SetStateAction } from 'react';
 import { useAnalytics } from '../analytics/provider';
 import { trackSettingsPrivacyClick } from '../analytics/events';
@@ -71,6 +72,8 @@ export function PrivacySection({ cfg, setCfg }: Props): JSX.Element {
       telemetry: { metrics: false, content: false },
     }));
   }
+
+  if (LOCAL_ONLY) return <section className="settings-section"><p className="hint">{t('settings.privacyOptedOut')}</p></section>;
 
   return (
     <section className="settings-section">

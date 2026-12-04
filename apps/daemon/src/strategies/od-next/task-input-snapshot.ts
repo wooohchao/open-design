@@ -978,7 +978,7 @@ export function loadOdNextTaskInputSnapshot(
   }
   const attachmentPaths = manifest.requestInputFacts.attachments.map((fact) => pathsById.get(fact.id)!);
   const imagePaths = manifest.requestInputFacts.attachments
-    .filter((fact) => fact.kind === 'image')
+    .filter((fact) => fact.mediaType.startsWith('image/'))
     .map((fact) => pathsById.get(fact.id)!);
   return {
     taskConfigText: serializeOdNextTaskConfigurationV1(manifest.taskConfiguration),
@@ -1074,7 +1074,7 @@ export function createOdNextRunInputProjection(input: {
       attachmentPaths: projectedPaths,
       imagePaths: loaded.files
         .map((file, index) => ({ file, projectedPath: projectedPaths[index]! }))
-        .filter(({ file }) => file.kind === 'image')
+        .filter(({ file }) => file.mediaType.startsWith('image/'))
         .map(({ projectedPath }) => projectedPath),
       projectionDir,
       projectionAccessRoot: taskProjectionRoot,
