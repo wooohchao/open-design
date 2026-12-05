@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [Fixed] 私有 Docker 内的 `127.0.0.1:3939` 通过容器回环代理连接宿主机 Workbench，避免代理按仓库文档访问本机工作台时连接失败；同步部署与验收说明。
+
 - [Fixed] 私有 Docker Web 模式改用网页目录选择器，支持浏览、输入路径与取消；限制在配置的挂载根目录，拒绝越界和符号链接逃逸，保留原生桌面选择流程。同步部署手册与多语言文案。
 
 - [Fixed] 纯本地运行不再启动云协作同步、团队资源和账单轮询、云诊断上报与 Vela/AMR 云服务；打开和导出文件不再查询云分享、部署及登录状态，HTML 文件与设计系统删除不再等待云身份。同步本机部署手册和聚焦回归测试。

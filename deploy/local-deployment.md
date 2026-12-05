@@ -43,6 +43,13 @@
 
 浏览器连接容器内 Nginx，Nginx 转发给只监听容器回环地址的 daemon。这样本地专用接口仍能校验回环来源，也能连续传送对话 SSE；宿主机端口只绑定 `127.0.0.1`。单服务复用 Docker 默认 bridge，避免本机现有自定义网络池耗尽时无法启动。
 
+容器内的 `127.0.0.1:3939` 由 Nginx 转发到 `host.docker.internal:3939`，用于访问宿主机现有 Workbench。这样代理可直接使用仓库文档中的本机工作台链接。该监听只绑定容器回环，没有新增宿主机端口；宿主机 Workbench 需要保持运行。调整此代理后，在仓库根目录校验实际配置并平滑重载，不需要重启 daemon 或中断生成任务：
+
+```bash
+docker compose -f deploy/compose.local.yaml exec -T open-design nginx -t -c /app/deploy/nginx.local.conf
+docker compose -f deploy/compose.local.yaml exec -T open-design nginx -s reload -c /app/deploy/nginx.local.conf
+```
+
 容器以宿主机用户 `501:20` 运行。完整 `codes` 目录只读挂载，`projects/design` 单独覆盖为可写挂载，因此 Codex 可以查阅其他代码，生成文件落在设计项目内。挂载列表以 `compose.local.yaml` 为准。
 
 Codex 在容器内采用 `danger-full-access`：原因是非特权 Docker 内部的二次 Linux 沙箱可能不可用。容器根文件系统只读、关闭新增权限，只允许已挂载的设计项目和私有运行目录写入；未授予整个宿主机写权限，也没有挂载 Docker socket。
@@ -109,3 +116,9 @@ Codex 使用现有 ChatGPT 认证，仍需要联网调用模型。图片、视�
 | `packages/contracts` | Web 与 daemon 共用的纯 TypeScript 协议和数据结构 |
 | `plugins`、`design-templates`、`design-systems` | 随镜像提供的本地插件、模板和设计体系 |
 | `deploy` | 本机 Compose、镜像、Nginx、准备脚本与本手册 |
+
+## Workbench 访问补充验收
+
+已复现旧配置从容器访问 `127.0.0.1:3939` 连接失败，而 `host.docker.internal:3939` 返回 200。添加回环转发并平滑重载后，截图中的 `/w/WS-001/p/P-000/workflows` 地址返回 200，与直接访问宿主机的响应摘要一致，OpenDesign 健康检查继续通过。只改变网络入口，没有扩大文件挂载的写权限。
+
+命令工具的单次非零退出与整体任务状态分别判断：本次截图中的第一次 `rg` 在新设计目录里没有匹配文件，返回非零；后续代理继续查阅参考代码，最终运行状态为 `succeeded`。
