@@ -1080,6 +1080,12 @@ function proxyTouchpointRuntimeRequest(
 
 export function registerVelaRoutes(app: Express, deps: RegisterVelaRoutesDeps): VelaRoutesLifecycle {
   const env = deps.env ?? process.env;
+  if (env.OD_LOCAL_ONLY === '1') {
+    app.use(['/api/amr', '/api/integrations/vela'], (_req, res) => {
+      res.status(503).json({ error: 'cloud-services-disabled', localOnly: true });
+    });
+    return { close: async () => {} };
+  }
   const onCredentialStateObserved =
     deps.onCredentialStateObserved ?? (() => undefined);
   const { RUNTIME_DATA_DIR } = deps.paths;

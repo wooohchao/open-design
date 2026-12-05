@@ -897,6 +897,7 @@ export function createFreshWorkspaceDirectoryFetcher(options: {
 export async function fetchVelaWorkspaceDirectory(
   options: VelaWorkspaceContextOptions = {},
 ): Promise<WorkspaceDirectoryFetchResult> {
+  if (process.env.OD_LOCAL_ONLY === '1') return { ok: true, items: [] };
   const fetchImpl = options.fetch ?? fetch;
   const readSession = options.readSession ?? readVelaControlApiContext;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -984,6 +985,7 @@ export function createWorkspaceContextProviderFromEnv(
     | 'replaceLocalSelection'
   > = {},
 ): WorkspaceContextProvider {
+  if (env.OD_LOCAL_ONLY === '1') return { current: async () => null };
   if (env.OD_WORKSPACE_CONTEXT_SOURCE?.trim() === 'vela') {
     return createVelaWorkspaceContextProvider(options);
   }

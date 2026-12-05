@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../../runtime/local-only';
 import { useEffect, useRef, useState } from 'react';
 import type { CommentSyncState, WorkspaceCollabContext } from '@open-design/contracts';
 import { currentWorkspaceAccountGeneration, workspaceAccountScopedCacheKey, workspaceProjectHeaders } from '../../collab/workspace-identity';
@@ -40,6 +41,7 @@ export function useCommentSyncState(
   const [observation, setObservation] = useState<{ scope: string; value: CommentSyncState } | null>(null);
   const refreshRef = useRef<((clearCurrent?: boolean) => void) | null>(null);
   useEffect(() => {
+    if (LOCAL_ONLY) return;
     let disposed = false;
     let attempt = 0;
     let controller: AbortController | undefined;

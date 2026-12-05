@@ -538,6 +538,7 @@ const defaultRunVelaCollab: RunVelaCollab = (args, workspaceId, options) =>
 export function shouldUseVelaCliCollabTransport(
 	env: NodeJS.ProcessEnv = process.env,
 ): boolean {
+	if (env.OD_LOCAL_ONLY === "1") return false;
 	if (env.OD_WORKSPACE_CONTEXT_SOURCE?.trim() === "vela") return true;
 	const explicitTransport = env.OD_COLLAB_TRANSPORT?.trim();
 	if (explicitTransport) return explicitTransport === "vela-cli";

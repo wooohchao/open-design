@@ -206,8 +206,8 @@ export class WorkspaceBillingRuntimeCoordinator {
   private readonly refreshStarts: number[] = [];
   private activeRefreshes = 0;
   private refreshQueueTimer: ReturnType<typeof setTimeout> | null = null;
-  private readonly pollTimer: ReturnType<typeof setInterval>;
-  private readonly interestSweepTimer: ReturnType<typeof setInterval>;
+  private readonly pollTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly interestSweepTimer: ReturnType<typeof setInterval> | null = null;
   private disposed = false;
 
   constructor(private readonly options: WorkspaceBillingRuntimeCoordinatorOptions) {
@@ -246,6 +246,7 @@ export class WorkspaceBillingRuntimeCoordinator {
       1,
       options.refreshStartWindowMs ?? DEFAULT_REFRESH_START_WINDOW_MS,
     );
+    if (process.env.OD_LOCAL_ONLY === '1') return;
     this.pollTimer = this.scheduler.setInterval(() => {
       this.refreshAll('poll-floor');
     }, this.pollIntervalMs);
@@ -640,8 +641,8 @@ export class WorkspaceBillingRuntimeCoordinator {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.scheduler.clearInterval(this.pollTimer);
-    this.scheduler.clearInterval(this.interestSweepTimer);
+    if (this.pollTimer) this.scheduler.clearInterval(this.pollTimer);
+    if (this.interestSweepTimer) this.scheduler.clearInterval(this.interestSweepTimer);
     if (this.refreshQueueTimer) this.scheduler.clearTimeout(this.refreshQueueTimer);
     this.refreshQueueTimer = null;
     this.refreshQueue.length = 0;
@@ -1217,6 +1218,7 @@ export class WorkspaceBillingRuntimeCoordinator {
 
   private assertUsable(): void {
     if (this.disposed) throw new Error('workspace billing runtime is disposed');
+    if (process.env.OD_LOCAL_ONLY === '1') throw new Error('cloud-services-disabled');
   }
 }
 

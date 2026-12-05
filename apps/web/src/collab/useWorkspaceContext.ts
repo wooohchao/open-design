@@ -1406,7 +1406,7 @@ export function useWorkspaceBillingResponse(
   explicitScope?: WorkspaceBillingScopeInput,
 ): WorkspaceBillingResponse | null {
   const ambient = useWorkspaceContext();
-  const context = explicitScope ? explicitScope.context : ambient.context;
+  const context = LOCAL_ONLY ? null : explicitScope ? explicitScope.context : ambient.context;
   // The shell retains its last label while a new account is confirmed. Money
   // must wait for that confirmation even when a caller supplies a pinned scope.
   const selectedContextLoading = explicitScope
@@ -1777,6 +1777,7 @@ export function useWorkspaceBillingResponse(
   });
 
   useEffect(() => {
+    if (LOCAL_ONLY) return;
     const interval = setInterval(() => {
       // Wallet runtime freshness does not cover zero-wallet quota consumption.
       // Suppress quota polling only when BOTH upstream quota events and this
@@ -2541,6 +2542,7 @@ export function useTeamProjects(): TeamProjectsState {
   // is delivering, run it at full cadence when the stream is unavailable so a
   // client whose SSE never connects has zero regression.
   useEffect(() => {
+    if (LOCAL_ONLY) return;
     const intervalMs = sseConnected ? TEAM_PROJECTS_SSE_FLOOR_MS : TEAM_PROJECTS_POLL_MS;
     const interval = setInterval(() => {
       // Only poll while the tab is actually visible — an idle/backgrounded tab

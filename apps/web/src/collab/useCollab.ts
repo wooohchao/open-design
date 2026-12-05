@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   ProjectContentTransferState,
@@ -106,7 +107,7 @@ export function useCollab(options: UseCollabOptions): UseCollabResult {
       ? 'legacy'
       : workspaceIdentityCacheKey(options.workspaceContext);
   const active = Boolean(
-    statusEnabled && projectId && options.workspaceContext !== null,
+    !LOCAL_ONLY && statusEnabled && projectId && options.workspaceContext !== null,
   );
   const [scopedSnapshot, setScopedSnapshot] =
     useState<ProjectScopedSnapshot>(EMPTY_SCOPED_SNAPSHOT);

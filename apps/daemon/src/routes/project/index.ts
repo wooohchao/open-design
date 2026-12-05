@@ -2083,6 +2083,7 @@ function cloneProjectMetadataForDuplicate(sourceProject: any): Record<string, un
   delete sourceMetadata._commentFiles;
   delete sourceMetadata.baseDir;
   delete sourceMetadata.projectLocationId;
+  if (sourceMetadata.importedFrom === 'project-location') delete sourceMetadata.importedFrom;
   delete sourceMetadata.fromTrustedPicker;
   delete sourceMetadata.orchestratorWorkspace;
   return {
@@ -4861,8 +4862,20 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
       const targetProjectId = randomId();
       const targetName = normalizeProjectDuplicateName(req.body?.name, sourceProject);
       const metadata = cloneProjectMetadataForDuplicate(sourceProject);
+      let externalProjectDir: string | null = null;
       let insertedProject = false;
       try {
+        const locationId = await resolveCreateProjectLocationId(undefined);
+        if (locationId !== BUILT_IN_PROJECT_LOCATION_ID) {
+          const location = locations.find((item) => item.id === locationId);
+          if (!location || location.builtIn) throw new Error('unknown project location');
+          externalProjectDir = await createLocationProjectDir(location, targetProjectId);
+          Object.assign(metadata, {
+            baseDir: externalProjectDir,
+            importedFrom: 'project-location',
+            projectLocationId: locationId,
+          });
+        }
         await ensureProject(PROJECTS_DIR, targetProjectId, metadata);
         const sourceFiles = await listFiles(PROJECTS_DIR, sourceProject.id, {
           metadata: sourceProject.metadata,
@@ -4891,6 +4904,17 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
         }
 
         const now = Date.now();
+        if (externalProjectDir) {
+          await writeProjectManifest(externalProjectDir, {
+            schemaVersion: 1,
+            id: targetProjectId,
+            name: targetName,
+            createdAt: now,
+            updatedAt: now,
+            skillId: sourceProject.skillId ?? null,
+            designSystemId: sourceProject.designSystemId ?? null,
+          });
+        }
         const project = insertProject(db, {
           id: targetProjectId,
           name: targetName,
@@ -4931,7 +4955,11 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
         res.json(body);
       } catch (err) {
         if (insertedProject) dbDeleteProject(db, targetProjectId);
-        await removeProjectDir(PROJECTS_DIR, targetProjectId).catch(() => {});
+        if (externalProjectDir) {
+          await rm(externalProjectDir, { recursive: true, force: true }).catch(() => {});
+        } else {
+          await removeProjectDir(PROJECTS_DIR, targetProjectId).catch(() => {});
+        }
         throw err;
       }
     } catch (err: any) {

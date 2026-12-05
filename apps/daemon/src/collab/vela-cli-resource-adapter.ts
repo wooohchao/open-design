@@ -453,6 +453,7 @@ const defaultRunVelaResource: RunVelaResource = runVelaResourceCommand;
  * leaving project content on the local stub.
  */
 export function shouldUseVelaCliResourceTransport(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.OD_LOCAL_ONLY === '1') return false;
   if (env.OD_WORKSPACE_CONTEXT_SOURCE?.trim() === 'vela') return true;
   const explicitTransport = env.OD_RESOURCE_TRANSPORT?.trim();
   if (explicitTransport) return explicitTransport === 'vela-cli';

@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { useExperienceError } from '../observability/use-experience-error';
 import type { RecoveryActionBlockReason } from '../runtime/chat/recovery-gating';
 import {
@@ -4917,9 +4918,9 @@ function DesignSystemProjectPanel({
     deleteRequest && workspaceContext ? deleteRequest.projectId : undefined,
     workspaceContext, 'delete-confirmation',
   );
-  const deleteShareStatus = deleteRequest && (!workspaceContext || deleteRequest.projectId !== projectId
+  const deleteShareStatus = LOCAL_ONLY ? 'ready' : deleteRequest && (!workspaceContext || deleteRequest.projectId !== projectId
     || deleteRequest.generation !== currentWorkspaceAccountGeneration()) ? 'error' : deleteHistoryStatus;
-  const deleteActiveShareCount = deleteShareHistory
+  const deleteActiveShareCount = LOCAL_ONLY ? 0 : deleteShareHistory
     ? deleteShareHistory.publications.filter(publication => publication.status === 'active').length : null;
   // Transient feedback for kit edits (upload / refresh / reset / delete) so an
   // action that previously fired-and-forgot now reports success or failure.

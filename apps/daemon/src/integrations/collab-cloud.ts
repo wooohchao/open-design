@@ -28,6 +28,7 @@ export interface CollabCloudConfig {
 export function readCollabCloudConfig(
 	env: NodeJS.ProcessEnv = process.env,
 ): CollabCloudConfig | null {
+	if (env.OD_LOCAL_ONLY === "1") return null;
 	const baseUrl = env.OD_COLLAB_CLOUD_URL?.trim();
 	if (!baseUrl) return null;
 	return { baseUrl, token: env.OD_COLLAB_CLOUD_TOKEN?.trim() || null };

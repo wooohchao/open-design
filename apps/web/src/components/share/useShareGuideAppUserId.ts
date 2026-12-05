@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../../runtime/local-only';
 import { useEffect, useState } from 'react';
 import { fetchVelaLoginStatus } from '../../providers/daemon';
 import { currentWorkspaceAccountGeneration } from '../../collab/workspace-identity';
@@ -8,6 +9,7 @@ export function useShareGuideAppUserId() {
   const generation = currentWorkspaceAccountGeneration();
   const [account, setAccount] = useState<{ generation: number; appUserId: string | null } | null>(null);
   useEffect(() => {
+    if (LOCAL_ONLY) return;
     let request = 0;
     let disposed = false;
     const refresh = () => {

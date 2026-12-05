@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 // Shared "is this project visible to the workspace?" check (Batch A §4.3).
 //
 // FileWorkspace and FileViewer each used to carry an identical private copy
@@ -22,6 +23,7 @@ export function projectIsSharedWithWorkspace(
   workspaceContext: WorkspaceCollabContext | null,
   options?: { event?: Event },
 ): Promise<boolean> {
+  if (LOCAL_ONLY) return Promise.resolve(false);
   const event = options?.event;
   if (!event) return readWorkspaceScope(projectId, workspaceContext, false);
   let reads = eventScopeReads.get(event);

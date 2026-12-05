@@ -3226,6 +3226,7 @@ export async function startServer({
   inheritedEnvironment = () => ({}),
 }: StartServerOptions = {}) {
   host = normalizeDaemonBindHost(host);
+  const localOnly = process.env.OD_LOCAL_ONLY === '1';
   let resolvedPort = port;
   let daemonShuttingDown = false;
   const extraAllowedOrigins = configuredAllowedOrigins();
@@ -3638,7 +3639,7 @@ export async function startServer({
   configureConnectorCredentialStore(new FileConnectorCredentialStore(RUNTIME_DATA_DIR));
   configureComposioConfigStore(RUNTIME_DATA_DIR);
   composioConnectorProvider.configureCatalogCache(RUNTIME_DATA_DIR);
-  composioConnectorProvider.startCatalogRefreshLoop();
+  if (!localOnly) composioConnectorProvider.startCatalogRefreshLoop();
 
   // RoutineService persistence is a thin adapter over the SQLite helpers.
   // Routines are stored as DB rows; the service holds in-memory timers and
@@ -4548,7 +4549,7 @@ export async function startServer({
       emitProjectEvent(projectId, { type: 'presence-changed', projectId, at: Date.now() });
     },
   });
-  for (const share of listTeamWorkspaceProjectShares(db)) {
+  for (const share of localOnly ? [] : listTeamWorkspaceProjectShares(db)) {
     const restored = recoverPersistedTeamShareOwnership(share);
     if (!restored) continue;
     collab.rememberTeamShare(
@@ -4783,7 +4784,7 @@ export async function startServer({
   // The poller registers each open project's exact bound membership before it
   // pulls. There is deliberately no ambient startup registration: no project
   // scope exists yet, so active-workspace state is not data-plane authority.
-  collabCloud?.start();
+  if (!localOnly) collabCloud?.start();
   // Server-authoritative owner lookup for register-on-pull: read the shared
   // project's owner from the team hub (the same list the discovery endpoint
   // serves) rather than trusting a client-supplied id, so a pulled project is
@@ -5307,7 +5308,7 @@ export async function startServer({
     },
     onError: (error) => console.warn('[od] collab publish watcher error:', error),
   });
-  collabPublishWatcher.start();
+  if (!localOnly) collabPublishWatcher.start();
   const sharedProjectPullProfiling =
     sharedProjectPullProfileEnabled(process.env);
   const verifyProjectWorkspaceContextForRequest = async (
@@ -7177,10 +7178,10 @@ export async function startServer({
       console.warn('[od] hub events channel error (will reconnect):', String(error));
     },
   });
-  workspaceHubSubscriptions = createWorkspaceHubSubscriptionManager({
+  workspaceHubSubscriptions = localOnly ? null : createWorkspaceHubSubscriptionManager({
     start: startWorkspaceHubSubscriber,
   });
-  workspaceHubSubscriptions.setBillingInterests(
+  workspaceHubSubscriptions?.setBillingInterests(
     workspaceBillingRuntime.interestedKeys().map((interest) => interest.workspaceId),
   );
 
@@ -8294,7 +8295,7 @@ export async function startServer({
   // resource set change" digest in Vela's `/api/v1/collab/sync-digest`, so
   // this re-reads on its own cadence. The coordinator derives a stable
   // id+version signature after materialization and suppresses unchanged emits.
-  const teamResourcesPollTimer = setInterval(() => {
+  const teamResourcesPollTimer = localOnly ? null : setInterval(() => {
     const rememberedLeases = rememberedTeamResourceScopes.activeWorkspaceLeases();
     const rememberedLeasesByWorkspace = new Map(
       rememberedLeases.map((lease) => [lease.workspaceId, lease]),
@@ -8322,7 +8323,7 @@ export async function startServer({
        );
     }
   }, 15_000);
-  teamResourcesPollTimer.unref?.();
+  teamResourcesPollTimer?.unref?.();
 
   registerMemoryRoutes(app, {
     http: { createSseResponse, requireLocalDaemonRequest },
@@ -8385,24 +8386,26 @@ export async function startServer({
     ),
   );
   try {
-    automaticDiagnostics = new AutomaticDiagnostics({
-      dataRoot: RUNTIME_DATA_DIR,
-      relayOrigin: diagnosticRelayUrl(process.env),
-      consent: () => automaticDiagnosticsConsent(RUNTIME_DATA_DIR),
-      sources: (incident) => buildAutomaticDiagnosticSources({ runtime, projectRoot: PROJECT_ROOT,
-        runsDir: path.join(RUNTIME_DATA_DIR, 'runs'), dataDir: RUNTIME_DATA_DIR }, incident),
-      baselineSources: () => buildAutomaticDiagnosticSources({ runtime, projectRoot: PROJECT_ROOT,
-        runsDir: path.join(RUNTIME_DATA_DIR, 'runs'), dataDir: RUNTIME_DATA_DIR }, { agentId: '*' }),
-      context: () => currentAppVersionInfo(),
-      onDelivered: (incidentId, receipt, evidence) => {
-        console.info(DIAGNOSTIC_DELIVERY_LOG_PREFIX, incidentId, JSON.parse(receipt).object_key);
-        void analyticsService.captureSafety({ eventName: 'diagnostic_bundle_uploaded',
-          appVersion: currentAppVersion(), properties: { diagnostic_incident_id: incidentId,
-            diagnostic_object_key: JSON.parse(receipt).object_key, run_id: evidence.runId,
-            fault_kind: evidence.kind } }).catch(() => {});
-      },
-    });
-    automaticDiagnostics.start();
+    if (!localOnly) {
+      automaticDiagnostics = new AutomaticDiagnostics({
+        dataRoot: RUNTIME_DATA_DIR,
+        relayOrigin: diagnosticRelayUrl(process.env),
+        consent: () => automaticDiagnosticsConsent(RUNTIME_DATA_DIR),
+        sources: (incident) => buildAutomaticDiagnosticSources({ runtime, projectRoot: PROJECT_ROOT,
+          runsDir: path.join(RUNTIME_DATA_DIR, 'runs'), dataDir: RUNTIME_DATA_DIR }, incident),
+        baselineSources: () => buildAutomaticDiagnosticSources({ runtime, projectRoot: PROJECT_ROOT,
+          runsDir: path.join(RUNTIME_DATA_DIR, 'runs'), dataDir: RUNTIME_DATA_DIR }, { agentId: '*' }),
+        context: () => currentAppVersionInfo(),
+        onDelivered: (incidentId, receipt, evidence) => {
+          console.info(DIAGNOSTIC_DELIVERY_LOG_PREFIX, incidentId, JSON.parse(receipt).object_key);
+          void analyticsService.captureSafety({ eventName: 'diagnostic_bundle_uploaded',
+            appVersion: currentAppVersion(), properties: { diagnostic_incident_id: incidentId,
+              diagnostic_object_key: JSON.parse(receipt).object_key, run_id: evidence.runId,
+              fault_kind: evidence.kind } }).catch(() => {});
+        },
+      });
+      automaticDiagnostics.start();
+    }
   } catch { console.warn('[diagnostics] local outbox unavailable'); }
   const stopDiagnosticConfigObserver = observeAppConfig(RUNTIME_DATA_DIR, () => automaticDiagnostics?.consentChanged());
   const stopDiagnosticApiObserver = observeApiFailures((failure) => {
@@ -8410,7 +8413,7 @@ export async function startServer({
     if (fault) automaticDiagnostics?.record(fault);
   });
   const observeDiagnosticRun = createDiagnosticRunObserver();
-  const stopEvidenceDelivery = startEvidenceDelivery(RUNTIME_DATA_DIR);
+  const stopEvidenceDelivery = localOnly ? () => {} : startEvidenceDelivery(RUNTIME_DATA_DIR);
   const strategyWriteEvidence = createStrategyRunWriteEvidenceRecorder(db);
   const codexThreadCleanupOwner = createCodexThreadCleanupOwner();
   const design = {
@@ -8647,7 +8650,7 @@ export async function startServer({
   // Recover delayed root work without a UI subscriber. Existing persisted
   // content checkpoints decide whether bytes changed; receipts/creator CAS,
   // never snapshot equality, authorize the retirement before the next upload.
-  for (const share of listTeamWorkspaceProjectShares(db)) {
+  for (const share of localOnly ? [] : listTeamWorkspaceProjectShares(db)) {
     const restored = recoverPersistedTeamShareOwnership(share);
     if (!restored || !getProject(db, restored.projectId)?.metadata?._commentFiles) continue;
     void ownedContentSync?.shouldPublish(restored.projectId, restored.principal).then(changed => {
@@ -8790,7 +8793,7 @@ export async function startServer({
       ok: true,
       version: versionInfo.version,
       amrTerminalReporter: {
-        status: 'active',
+        status: localOnly ? 'disabled' : 'active',
         pending,
         delivered,
         unsupported,
@@ -18795,7 +18798,7 @@ export async function startServer({
       composioConnectorProvider.stopCatalogRefreshLoop();
       orbitService.stop();
       routineService?.stop();
-      clearInterval(teamResourcesPollTimer);
+      if (teamResourcesPollTimer) clearInterval(teamResourcesPollTimer);
       // Disarms synchronously; the returned promise drains an in-flight pass.
       // Nothing here awaits it — the point is that no NEW pass can start once
       // the daemon is coming down.
@@ -18877,12 +18880,12 @@ export async function startServer({
         void cleanupAbandonedPinnedVelaSessions(RUNTIME_DATA_DIR).then(({ failed }) => {
           if (failed) console.warn('[od] private CLI session cleanup incomplete');
         }).catch(() => { console.warn('[od] private CLI session cleanup unavailable'); });
-        void retryShareBindingsAtStartup().then(result => {
+        if (!localOnly) void retryShareBindingsAtStartup().then(result => {
           if (result.deferred || result.failed || result.persistenceFailures) {
             console.warn(`[od] public share binding completion pending: ${JSON.stringify(result)}`);
           }
         }).catch(() => { console.warn('[od] public share binding completion unavailable'); });
-        void retryPublicFileStopsAtStartup().then((result) => {
+        if (!localOnly) void retryPublicFileStopsAtStartup().then((result) => {
           if (result.deferred || result.failed || result.persistenceFailures) {
             console.warn(
               `[od] public share cleanup incomplete: ${JSON.stringify(result)}; queued links may remain public`,
@@ -18893,7 +18896,7 @@ export async function startServer({
             "[od] public share cleanup could not read its queue; queued links may remain public",
           );
         });
-        startAmrTerminalReportDeliveryAfterBind(amrTerminalReportDelivery, boundPort);
+        if (!localOnly) startAmrTerminalReportDeliveryAfterBind(amrTerminalReportDelivery, boundPort);
         messageEventPayloadHeal ??= startMessageEventPayloadHeal({ db });
         // Only once listening: a startup-time fatal report would add lines to
         // the log tail that packaged startup telemetry samples.

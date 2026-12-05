@@ -68,6 +68,9 @@ describe('settleManualEditExit', () => {
   });
 });
 
+const localMode = vi.hoisted(() => ({ enabled: false }));
+vi.mock('../../src/runtime/local-only', () => ({ get LOCAL_ONLY() { return localMode.enabled; } }));
+
 vi.mock('../../src/providers/registry', async () => {
   const actual = await vi.importActual<typeof import('../../src/providers/registry')>(
     '../../src/providers/registry',
@@ -255,6 +258,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  localMode.enabled = false;
   mockedFetchProjectFileText.mockResolvedValue('');
 });
 
@@ -3348,6 +3352,31 @@ describe('FileWorkspace launcher tab creation', () => {
         browserTabs,
       });
     });
+  });
+
+  it('S14 design-system local delete confirms without a cloud workspace or share-history request', async () => {
+    localMode.enabled = true;
+    const onDeleteDesignSystemProject = vi.fn(async () => true);
+    const request = vi.fn(async (_url: RequestInfo | URL) => new Response('', { status: 200 }));
+    vi.stubGlobal('fetch', request);
+    render(
+      <FileWorkspace
+        projectId="project-1" projectKind="prototype" files={[workspaceFile('kit.html')]}
+        liveArtifacts={[]} onRefreshFiles={vi.fn()} isDeck={false}
+        tabsState={{ tabs: [], active: '__design_system__' }} onTabsStateChange={vi.fn()}
+        designSystemProject={{ id: 'neutral-modern', title: 'Neutral Modern', category: 'Starter', source: 'bundled', updatedAt: 1 } as never}
+        designSystemEditable onDeleteDesignSystemProject={onDeleteDesignSystemProject}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete Neutral Modern' }));
+    const dialog = await screen.findByTestId('project-delete-confirm-dialog');
+    expect(within(dialog).getByTestId('project-delete-confirm-accept')).toBeEnabled();
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+    fireEvent.click(within(dialog).getByTestId('project-delete-confirm-accept'));
+    await waitFor(() => expect(onDeleteDesignSystemProject).toHaveBeenCalledExactlyOnceWith('project-1'));
+    await waitFor(() => expect(screen.queryByTestId('project-delete-confirm-dialog')).toBeNull());
+    expect(request.mock.calls.some(([url]) => String(url).endsWith('/share-state'))).toBe(false);
   });
 
   it('S14 design-system project delete requires authoritative active-share warning before backing-project deletion', async () => {

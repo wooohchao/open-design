@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../../runtime/local-only';
 import { useEffect, useState } from 'react';
 import type { ProjectShareHistoryResponse, WorkspaceCollabContext } from '@open-design/contracts';
 import { currentWorkspaceAccountGeneration, workspaceAccountScopedCacheKey, workspaceProjectHeaders } from '../../collab/workspace-identity';
@@ -24,6 +25,7 @@ export function useProjectShareHistoryState(projectId: string | undefined, conte
   const scope = JSON.stringify([projectId, workspaceAccountScopedCacheKey(context), publicationKey]);
   const [result, setResult] = useState<{ scope: string; history: ProjectShareHistoryResponse | null } | null>(null);
   useEffect(() => {
+    if (LOCAL_ONLY) return;
     let disposed = false;
     let attempt = 0;
     let controller: AbortController | undefined;
@@ -65,7 +67,7 @@ export function useProjectShareHistoryState(projectId: string | undefined, conte
     };
   }, [projectId, context, generation, scope]);
   const current = result?.scope === scope ? result : null;
-  const status: ProjectShareReadStatus = !projectId ? 'idle' : !current ? 'loading' : current.history ? 'ready' : 'error';
+  const status: ProjectShareReadStatus = LOCAL_ONLY || !projectId ? 'idle' : !current ? 'loading' : current.history ? 'ready' : 'error';
   return { history: current?.history ?? null, status };
 }
 

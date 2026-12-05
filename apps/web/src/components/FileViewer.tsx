@@ -7884,7 +7884,7 @@ function HtmlViewer({
   const filePublished = publishedFileSlug.length > 0;
   const publishedLinkUnavailable = filePublished && publishedFileUrl.length === 0;
   // Public links need a signed-in workspace (any type); see canPublishPublicFile.
-  const canPublishPublic = canPublishPublicFile(workspaceContext);
+  const canPublishPublic = !LOCAL_ONLY && canPublishPublicFile(workspaceContext);
   const publicFileRequestSeqRef = useRef(0);
   const publicFileIdentityRef = useRef({ projectId, fileName: file.name });
   const publicFileReadIdentity = JSON.stringify([projectId, file.name, workspaceAccountScopedCacheKey(workspaceContext)]);
@@ -7974,7 +7974,7 @@ function HtmlViewer({
   }, [shareAccess, workspaceActive]);
 
   useEffect(() => {
-    if (!workspaceActive) return;
+    if (LOCAL_ONLY || !workspaceActive) return;
     let cancelled = false;
     let refreshSeq = 0;
     const refreshShareAccess = (event?: Event) => {
@@ -10275,7 +10275,7 @@ function HtmlViewer({
   ]);
 
   useEffect(() => {
-    if (!workspaceActive) return;
+    if (LOCAL_ONLY || !workspaceActive) return;
     const requestSeq = ++deploymentsLoadSeqRef.current;
     let cancelled = false;
     setDeployResult(null);
@@ -10301,7 +10301,7 @@ function HtmlViewer({
   // the shared sequence fence prevents an older identity-load response from
   // overwriting this newer snapshot.
   useEffect(() => {
-    if (!deployMenuOpen) return;
+    if (LOCAL_ONLY || !deployMenuOpen) return;
     const requestSeq = ++deploymentsLoadSeqRef.current;
     let cancelled = false;
     void fetchProjectDeployments(projectId, workspaceContext).then((items) => {

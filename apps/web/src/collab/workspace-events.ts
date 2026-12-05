@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import type {
   WorkspaceCollabContext,
   WorkspaceInvalidationEventName,
@@ -56,6 +57,6 @@ export function useWorkspaceInvalidation(
   return useEventStream(url ?? WORKSPACE_EVENTS_PATH, {
     events: handlers as Record<string, (data: unknown) => void>,
     ...(options.onActive ? { onActive: options.onActive } : {}),
-    enabled: Boolean(url) && (options.enabled ?? true),
+    enabled: !LOCAL_ONLY && Boolean(url) && (options.enabled ?? true),
   });
 }
