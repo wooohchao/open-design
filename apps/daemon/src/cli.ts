@@ -432,6 +432,7 @@ const SUBCOMMAND_MAP = {
   run: runRun,
   files: runFiles,
   templates: runTemplates,
+  directories: runDirectories,
   conversation: runConversation,
   chat: runChat,
   deploy: runDeploy,
@@ -11027,6 +11028,28 @@ diagnostics produces.
     return;
   }
   console.log(`Wrote diagnostics bundle to ${targetPath} (${buf.length} bytes).`);
+}
+
+// Read the same mounted-directory listing used by the private web picker.
+async function runDirectories(args) {
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log('Usage: od directories [--path <absolute-directory>] [--json] [--daemon-url <url>]');
+    return;
+  }
+  const flags = parseFlags(args, { string: new Set(['path', 'daemon-url']), boolean: new Set(['json']) });
+  const base = await cliDaemonBaseUrl(flags);
+  const query = flags.path ? '?path=' + encodeURIComponent(flags.path) : '';
+  let response;
+  try {
+    response = await fetch(base + '/api/dialog/directories' + query);
+  } catch (error) {
+    return exitWithStructuredError({ code: 'daemon-not-running', message: error.message });
+  }
+  if (!response.ok) return structuredHttpFailure(response);
+  const data = await response.json() as import('@open-design/contracts').LocalDirectoriesResponse;
+  if (flags.json) return process.stdout.write(JSON.stringify(data, null, 2) + '\n');
+  console.log(data.path);
+  for (const directory of data.directories) console.log(directory.path);
 }
 
 async function runVersion(args) {

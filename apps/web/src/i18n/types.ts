@@ -1542,6 +1542,12 @@ export interface Dict {
   'homeWorkingDir.hint': string;
   'homeWorkingDir.missing': string;
   'homeWorkingDir.applyFailed': string;
+  'folderBrowser.path': string;
+  'folderBrowser.open': string;
+  'folderBrowser.parent': string;
+  'folderBrowser.empty': string;
+  'folderBrowser.loadFailed': string;
+  'folderBrowser.scope': string;
   'workingDirPicker.title': string;
   'workingDirPicker.homeTitle': string;
   'workingDirPicker.processing': string;

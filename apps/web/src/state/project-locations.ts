@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import type {
   ProjectLocation,
   ProjectLocationsResponse,
@@ -44,6 +45,10 @@ export async function scanProjectLocations(): Promise<ScanProjectLocationsRespon
 }
 
 export async function openProjectLocationFolderDialog(): Promise<string | null> {
+  if (LOCAL_ONLY) {
+    const { openBrowserFolderDialog } = await import('../components/BrowserFolderDialog');
+    return openBrowserFolderDialog();
+  }
   try {
     const resp = await fetch('/api/dialog/open-folder', { method: 'POST' });
     if (!resp.ok) return null;

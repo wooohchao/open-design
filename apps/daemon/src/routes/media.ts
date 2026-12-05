@@ -5,6 +5,7 @@ import { stockSearch, StockSearchServiceError, StockSearchInputError } from '../
 import { createStockRecorder } from '../media/stock-telemetry.js';
 import type { Express } from 'express';
 import type {
+  LocalDirectoriesResponse,
   HyperFramesScaffoldRequest,
   HyperFramesScaffoldResponse,
   MediaExecutionPolicy,
@@ -1037,6 +1038,46 @@ export function registerMediaRoutes(app: Express, ctx: RegisterMediaRoutesDeps) 
       res
         .status(500)
         .json({ ok: false, error: String(err && err.message ? err.message : err) });
+    }
+  });
+
+  // Browser picker for the private container runtime: enumerate only the
+  // configured mount, including a realpath check before following a symlink.
+  app.get('/api/dialog/directories', async (req, res) => {
+    if (process.env.OD_LOCAL_ONLY !== '1') return res.status(404).json({ error: 'not found' });
+    if (!isLocalSameOrigin(req, getResolvedPort())) {
+      return res.status(403).json({ error: 'cross-origin request rejected' });
+    }
+    const configuredRoot = process.env.OD_LOCAL_DIRECTORY_ROOT?.trim();
+    if (!configuredRoot || !path.isAbsolute(configuredRoot)) {
+      return res.status(503).json({ error: 'directory browser root is not configured' });
+    }
+    const requested = req.query.path;
+    if (requested !== undefined && (typeof requested !== 'string' || !path.isAbsolute(requested))) {
+      return res.status(400).json({ error: 'absolute directory path required' });
+    }
+    try {
+      const root = await fs.promises.realpath(configuredRoot);
+      const selected = await fs.promises.realpath(requested ?? root);
+      const relative = path.relative(root, selected);
+      if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
+        return res.status(403).json({ error: 'directory is outside the configured mount' });
+      }
+      const entries = await fs.promises.readdir(selected, { withFileTypes: true });
+      const body: LocalDirectoriesResponse = {
+        root,
+        path: selected,
+        parent: selected === root ? null : path.dirname(selected),
+        directories: entries.filter(entry => entry.isDirectory() && !entry.name.startsWith('.'))
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map(entry => ({ name: entry.name, path: path.join(selected, entry.name) })),
+      };
+      res.json(body);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      const status = code === 'ENOENT' ? 404 : code === 'ENOTDIR' ? 400
+        : code === 'EACCES' || code === 'EPERM' ? 403 : 500;
+      res.status(status).json({ error: 'directory is not accessible' });
     }
   });
 

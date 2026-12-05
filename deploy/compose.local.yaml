@@ -13,6 +13,7 @@ services:
     environment:
       OD_ALLOWED_ORIGINS: http://127.0.0.1:7456,http://localhost:7456
       OD_WEB_PORT: "7456"
+      OD_LOCAL_DIRECTORY_ROOT: /Users/huangchao/workspace/codes
     volumes:
       - ./nginx.local.conf:/app/deploy/nginx.local.conf:ro
       - ../.local/data:/app/.od

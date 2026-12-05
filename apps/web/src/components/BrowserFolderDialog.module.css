@@ -1,0 +1,48 @@
+.dialog {
+  width: min(640px, calc(100vw - 32px));
+}
+.path {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pathRow {
+  display: flex;
+  gap: 8px;
+}
+.pathRow input {
+  flex: 1;
+  min-width: 0;
+}
+.scope {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.parent {
+  align-self: flex-start;
+}
+.directories {
+  min-height: 140px;
+  max-height: min(340px, 45vh);
+  overflow-y: auto;
+  margin-block: 8px 16px;
+}
+.directory {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  text-align: start;
+  background: transparent;
+  border: 0;
+}
+.directory:hover,
+.directory:focus-visible {
+  background: var(--bg-subtle);
+}
+.directory span {
+  overflow-wrap: anywhere;
+}

@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../runtime/local-only';
 import { prepareAmrWebUrl } from "./amr-web-intent";
 import {
   PUBLIC_FILE_MANUAL_REVOKE_REQUIRED,
@@ -3500,6 +3501,10 @@ export async function renameProjectFile(
 }
 
 export async function openFolderDialog(options: { throwOnError?: boolean } = {}): Promise<string | null> {
+  if (LOCAL_ONLY) {
+    const { openBrowserFolderDialog } = await import('../components/BrowserFolderDialog');
+    return openBrowserFolderDialog();
+  }
   try {
     const resp = await fetch('/api/dialog/open-folder', { method: 'POST' });
     if (!resp.ok) {

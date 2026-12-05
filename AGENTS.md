@@ -506,3 +506,5 @@ Before restarting the persistent local acceptance services, preserve their effec
 ## 私有本机 Docker 部署
 
 修改、启动或排查本机 Docker Web 服务前，读取 [`deploy/local-deployment.md`](deploy/local-deployment.md)。它记录本地模式、容器内 Codex、目录访问边界与验收命令；标准开发流程仍使用 tools-dev。
+
+网页目录选择与 `od directories` 用法见同手册的“浏览器选择目录”章节。
