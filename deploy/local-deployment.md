@@ -122,3 +122,18 @@ Codex 使用现有 ChatGPT 认证，仍需要联网调用模型。图片、视�
 已复现旧配置从容器访问 `127.0.0.1:3939` 连接失败，而 `host.docker.internal:3939` 返回 200。添加回环转发并平滑重载后，截图中的 `/w/WS-001/p/P-000/workflows` 地址返回 200，与直接访问宿主机的响应摘要一致，OpenDesign 健康检查继续通过。只改变网络入口，没有扩大文件挂载的写权限。
 
 命令工具的单次非零退出与整体任务状态分别判断：本次截图中的第一次 `rg` 在新设计目录里没有匹配文件，返回非零；后续代理继续查阅参考代码，最终运行状态为 `succeeded`。
+
+## 本机 Codex 与 DeepSeek Harness MCP
+
+本机客户端不能直接执行容器内的 `/app/...` 路径。两边都以标准输入输出启动 Docker 中的同一个 MCP 服务，不另启 daemon，使用以下命令（客户端里的 command 为 Docker 的绝对路径，后续参数拆为 args）：
+
+```bash
+/opt/homebrew/bin/docker compose -f /Users/huangchao/workspace/codes/github/open-design/deploy/compose.local.yaml exec -T -e OD_DATA_DIR=/app/.od open-design /usr/local/bin/node /app/apps/daemon/dist/cli.js mcp --daemon-url http://127.0.0.1:7457
+```
+
+- Codex：通过 `codex mcp add open-design` 写入本机 `~/.codex/config.toml`；保留原有 MCP 和模型设置。
+- DeepSeek Harness：在当前使用的 `~/.dsh/profiles/web/cordis.patch.yml` 的 `mcp-manager` 项下合并 `config.servers.open-design`，传输为 `stdio`，命令和参数同上；保留原 profile 设置。这里配置的是 DeepSeek 客户端使用 OpenDesign MCP，未更换 OpenDesign 的默认生成代理。
+- 启动客户端时保持本机 OpenDesign Docker 服务运行。已打开的客户端如果没有显示新工具，重新打开对应会话或重启 DeepSeek Harness web profile，使新配置加载。
+- 配置原件备份存于仓库忽略的 `.local/config-backups/`，没有把认证或用户完整配置提交到 Git；未修改两边模型认证。
+
+已实际完成 MCP 握手、22 个工具发现和只读 `list_projects` 调用；DeepSeek 原生 MCP probe 成功并确认连接已清理，最终组合配置中只有一个 MCP manager 且含 `open-design`。Codex 原生配置读取成功，添加服务外的设置与备份完全一致。
