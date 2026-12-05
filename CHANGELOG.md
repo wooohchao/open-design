@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [Fixed] 纯本地模式删除项目不再依赖云工作区和云分享状态，单个与批量删除可正常确认；标准构建的分享检查与服务端授权保持不变。
+
 - [Added] 本机 Docker Web 部署与纯本地模式：默认 Codex、隐藏云账户和在线发布入口，保留本地项目、模板与导出，并关闭云端遥测；同步部署手册和开发指引。
 - [Fixed] Codex 首聊和续聊丢失图片附件；补齐图片能力声明及 exec-json 图片参数，并按真实媒体类型保留项目上传与继承附件中的图片。
 

@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../../runtime/local-only';
 import { useEffect, useState } from 'react';
 import type { WorkspaceCollabContext } from '@open-design/contracts';
 import {
@@ -14,7 +15,7 @@ type BatchRead = { scope: string; count: number | null; failed: boolean };
  * A batch confirmation cannot claim zero shared links until every selected
  * project's authoritative history has been read for the same account. A failed
  * read keeps the destructive confirmation locked; closing/reopening retries.
- * Without a workspace identity no count is known (as for single-card delete);
+ * Outside local-only builds, no count is known without a workspace identity;
  * the daemon still owns the final stop-before-delete authorization.
  */
 export function useBatchProjectShareCount(
@@ -25,6 +26,7 @@ export function useBatchProjectShareCount(
   const scope = JSON.stringify([ids, workspaceAccountScopedCacheKey(context)]);
   const [result, setResult] = useState<BatchRead | null>(null);
   useEffect(() => {
+    if (LOCAL_ONLY) return;
     let disposed = false;
     let attempt = 0;
     let controller: AbortController | undefined;
@@ -63,6 +65,7 @@ export function useBatchProjectShareCount(
       window.removeEventListener(AMR_LOGIN_STATUS_EVENT, refresh);
     };
   }, [scope, context, generation]);
+  if (LOCAL_ONLY) return { count: 0, pending: false, failed: false, generation };
   const needsRead = ids.length > 0;
   const current = result?.scope === scope ? result : null;
   return {

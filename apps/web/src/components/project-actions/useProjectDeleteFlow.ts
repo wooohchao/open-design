@@ -1,3 +1,4 @@
+import { LOCAL_ONLY } from '../../runtime/local-only';
 import { useCallback, useRef, useState } from 'react';
 import type { WorkspaceCollabContext } from '@open-design/contracts';
 import type { TrackingProjectCollectionPage } from '@open-design/contracts/analytics';
@@ -39,9 +40,10 @@ export function useProjectDeleteFlow(input: {
   const [failed, setFailed] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const accountGeneration = currentWorkspaceAccountGeneration();
-  const { history, status } = useProjectShareHistoryState(target && workspaceContext ? target.id : undefined, workspaceContext, 'delete-confirmation');
-  const shareReadStatus = target && !workspaceContext ? 'error' : status;
-  const activeShareCount = history ? history.publications.filter(publication => publication.status === 'active').length : null;
+  const { history, status } = useProjectShareHistoryState(target && workspaceContext && !LOCAL_ONLY ? target.id : undefined, workspaceContext, 'delete-confirmation');
+  // Private builds cannot publish; the daemon still authorizes the delete.
+  const shareReadStatus = LOCAL_ONLY ? 'ready' : target && !workspaceContext ? 'error' : status;
+  const activeShareCount = LOCAL_ONLY ? 0 : history ? history.publications.filter(publication => publication.status === 'active').length : null;
 
   const request = useCallback((project: Project) => {
     setFailed(false);
